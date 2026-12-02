@@ -1,0 +1,14 @@
+{
+  "name": "junshi",
+  "private": true,
+  "description": "聊天辅助决策工具：读懂对话、给出候选回复和军师建议；一份共享引擎，多端薄壳，发送永远由用户决定。",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bun run --filter '*' typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/bun": "latest"
+  }
+}

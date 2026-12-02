@@ -1,0 +1,15 @@
+{
+  "name": "@junshi/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "共享决策引擎：不依赖运行环境，网络与存储由外部注入。",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  }
+}
