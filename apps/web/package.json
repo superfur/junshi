@@ -1,0 +1,27 @@
+{
+  "name": "@junshi/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Web / PWA 外壳（T10）：粘贴或截图采集对话，调用共享引擎，结果只复制不发送。",
+  "scripts": {
+    "predev": "bun run --cwd ../.. build:skill",
+    "dev": "vite",
+    "prebuild": "bun run --cwd ../.. build:skill",
+    "build": "tsc --noEmit && vite build",
+    "pretypecheck": "bun run --cwd ../.. build:skill",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@junshi/engine": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
+  }
+}

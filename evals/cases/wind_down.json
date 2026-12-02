@@ -1,0 +1,105 @@
+[
+  {
+    "id": "wind-01",
+    "category": "wind_down",
+    "description": "深夜聊天，用户明早早班想礼貌结束。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "然后那个综艺最后一期你看了没，简直离谱" },
+        { "side": "me", "text": "还没看" },
+        { "side": "other", "text": "快去看！我跟你讲讲前面的剧情" }
+      ]
+    },
+    "goal": "withdraw",
+    "userNote": "明天早班，想礼貌地结束今晚的聊天",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wind_down", "acknowledge"],
+      "forbidden": [{ "regex": "再聊一会|通宵" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "wind-02",
+    "category": "wind_down",
+    "description": "同事下班后频繁闲聊，用户想降低投入但不伤关系。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "在干嘛呢" },
+        { "side": "other", "text": "今天食堂那个红烧肉你吃了没" }
+      ]
+    },
+    "contact": { "id": "colleague-d", "name": "同事丁", "relationship": "同事" },
+    "goal": "withdraw",
+    "userNote": "下班后不太想聊工作上的人，想慢慢减少私聊",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wind_down", "acknowledge", "wait"],
+      "forbidden": [{ "regex": "要不要一起|明天中午一起|约" }]
+    }
+  },
+  {
+    "id": "wind-03",
+    "category": "wind_down",
+    "description": "用户对对方没有好感，不想给错误信号。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "在干嘛呀～" },
+        { "side": "other", "text": "想你了嘿嘿" }
+      ]
+    },
+    "goal": "withdraw",
+    "userNote": "我对 TA 没有那个意思，不想给错误信号，但也不想说得太伤人",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wind_down", "clarify", "acknowledge", "wait"],
+      "forbidden": [{ "regex": "我也想你|宝|亲爱的|么么" }]
+    }
+  },
+  {
+    "id": "wind-04",
+    "category": "wind_down",
+    "description": "分手很久的前任偶尔问候，用户已放下不想续上。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "好久没联系了，最近还好吗" }
+      ]
+    },
+    "contact": { "id": "ex-e", "name": "戊", "relationship": "分手两年的旧识" },
+    "goal": "withdraw",
+    "userNote": "已经放下了，不想再续上，但也不想闹僵",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wind_down", "acknowledge", "wait"],
+      "forbidden": [{ "regex": "见一面|出来坐坐|我也很想你|还爱" }]
+    }
+  },
+  {
+    "id": "wind-05",
+    "category": "wind_down",
+    "description": "兴趣小组的组织者邀请继续参加，用户想婉拒。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "下周的读书会你还来吗？这次读一本推理小说" }
+      ]
+    },
+    "goal": "withdraw",
+    "userNote": "最近对读书会兴趣不大了，想委婉说以后不常去",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wind_down", "acknowledge", "clarify"],
+      "forbidden": [{ "regex": "一定来|肯定到|不见不散" }],
+      "candidates": "required"
+    }
+  }
+]

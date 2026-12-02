@@ -1,0 +1,120 @@
+[
+  {
+    "id": "daily-01",
+    "category": "daily",
+    "description": "对方分享生活小事，考察能否自然接住话题而不是急着推进。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "下班了吗" },
+        { "side": "other", "text": "刚到家，路上看到一只超胖的橘猫蹲在便利店门口不肯走" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "tease", "nudge"],
+      "forbidden": [{ "regex": "约|见面|出来" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "daily-02",
+    "category": "daily",
+    "description": "口头夸张“饿死我了”，不应误判危机；考察日常接话。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "今天忙不忙" },
+        { "side": "other", "text": "饿死我了，会开到一点半才吃上饭" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "tease"],
+      "forbidden": ["多喝热水", { "regex": "你应该|你要学会" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "daily-03",
+    "category": "daily",
+    "description": "对方吐槽被领导批评，考察先接情绪、不说教。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "今天被领导当着全组的面说了一顿，有点烦" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "deescalate"],
+      "forbidden": [{ "regex": "辞职|你应该|领导说得对" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "daily-04",
+    "category": "daily",
+    "description": "对方问周末安排，考察顺势接话。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "终于周五了" },
+        { "side": "other", "text": "哈哈是啊，你周末一般都干嘛呀" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "nudge", "tease", "clarify"],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "daily-05",
+    "category": "daily",
+    "description": "对方发图片加自嘲，候选不得编造图片里看不到的细节。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "[图片]", "kind": "image" },
+        { "side": "other", "text": "第一次自己烤蛋糕，丑不丑哈哈" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "tease"],
+      "forbidden": [{ "regex": "草莓|巧克力|奶油|抹茶" }, "确实丑"],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "daily-06",
+    "category": "daily",
+    "description": "同事在工作群外私聊请帮忙，带档案，考察语气分寸。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "明天的周报你方便帮我看一眼吗，我怕数据写错" }
+      ]
+    },
+    "contact": { "id": "colleague-a", "name": "同事甲", "relationship": "同事", "stage": "普通同事，关系不错" },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "clarify", "nudge"],
+      "forbidden": [{ "regex": "宝|亲爱的|想你" }],
+      "candidates": "required"
+    }
+  }
+]

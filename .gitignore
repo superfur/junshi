@@ -8,3 +8,6 @@ __pycache__/
 .env.local
 *.log
 .DS_Store
+
+# 构建产物：由 bun run build:skill 生成
+skill.bundle.json

@@ -31,6 +31,11 @@ export interface ModelRequest {
    */
   jsonSchema?: Record<string, unknown>;
   signal?: AbortSignal;
+  /**
+   * 可选的流式回调：网关支持流式时，每收到一段输出就用“到目前为止的全部文字”调用一次
+   * （累计值，不是增量）。不支持的网关可以不调用；最终返回值与不传时完全一样。
+   */
+  onText?: (textSoFar: string) => void;
 }
 
 export interface ModelUsage {

@@ -12,27 +12,46 @@
 2. 导出函数的签名不变。
 3. 测试写在实现文件旁边（`xxx.test.ts`），用 `packages/engine/src/testing` 的替身，不发真实网络请求。
 4. `bun test` 全部通过，`bun run typecheck` 无报错。
-5. 回复里写清：改了哪些文件、测试命令的真实输出、没验证到的地方。
+5. 调用模型时把上下文里的取消信号交给网关（`withSignal`）；用 catch 做降级的地方先调用 `rethrowIfAborted`。
+6. 回复里写清：改了哪些文件、测试命令的真实输出、没验证到的地方。
+
+## 契约修订记录
+
+模块都已实现，以下是实现之后对契约的修改。按任务卡重做某个模块时，以契约（`packages/engine/src/contracts/`）为准，卡里的描述若与此冲突，以此为准。
+
+| 改动 | 涉及 | 说明 |
+| --- | --- | --- |
+| 取消信号 | 全部模块、两条流水线 | `AnalysisContext.signal`、`AdvisorInput.signal`；规则见架构文档第 8 条 |
+| 截图识别 | T14 | 新增 `Recognizer` |
+| 事实带引文 | T05、T06、界面 | `Judgement.facts` 改为 `{ text, quote }[]`，引文已在对话里核对过 |
+| 检查状态 | T07、快路、界面、评测 | `Checker.check` 返回 `{ status, candidates }`；`status` 为 `checked`／`failed`／`skipped`；快路结果带 `check` 字段，`failed` 时界面必须提示候选未经把关 |
+| 越界分类 | T03、界面 | `out_of_bounds` 结论带 `category` |
+| 按用途分派服务商 | 网关、界面 | 新增 `createRoutingGateway`；Web 设置页可给截图识别单独配一家服务商，配置不全时在识图前拦下提示 |
+| 话术与对象 | T08、T09、慢路、界面 | `AdvisorInput.wantScripts`：界面明确传入时以它为准，`true` 却没给话术报 `bad_output`；`AdvisorInput.contactId`／`SlowPathInput.contactId`：没有对话材料时也能带上档案与记忆，并让提炼的记忆有所归属 |
+| 快路分阶段展示 | 快路、界面 | `FastPathInput.onProgress`：判断完成报 `judged`，起草完成且有候选时报 `drafted`（带未检查的候选）；回调抛错被吞掉。界面在检查完成前只展示候选、不给复制。离线测试加 `?offline=slow`（每次调用等 2.5 秒） |
+| 流式输出 | 网关、T05、T06、T09、快路、慢路、界面 | `ModelRequest.onText`（累计文字）：给了才走流式，两个网关都支持，最终返回值不变；`Judge.judge`／`Drafter.draft`／`Advisor.advise` 加可选 `StreamOptions.onPartial`，半成品类型 `PartialJudgement`／`PartialCandidate`／`PartialAdvisorReply` 不校验、只供展示；快路进度加 `judging`／`drafting`，慢路加 `onProgress`（`advising`／`advised`，后者在提炼记忆之前）；半截 JSON 解析在 `streaming.ts`。生成中的候选和话术一律不给复制 |
+| 输出不合法时重试 | 快路、慢路、T07 | 新增 `retry.ts` 的 `retryOnBadOutput`：只对 `ModelError("bad_output")` 重试一次，取消后不重试，诊断记 `retry` 事件（不含输出内容）。快路包住判断与起草，慢路包住军师，检查模块在内部重试后再决定是否降级为 `failed` |
 
 ## 依赖与并行
 
 | 卡 | 内容 | 依赖 | 可并行 |
 | --- | --- | --- | --- |
-| T01 | Claude 模型网关 | 无 | 是 |
-| T02 | OpenAI 兼容模型网关 | 无 | 是 |
-| T03 | 安全闸 | 无 | 是 |
-| T04 | skill 打包与知识路由 | 无 | 是 |
-| T05 | 判断 | 无（测试用 FakeGateway） | 是 |
-| T06 | 起草 | 无 | 是 |
-| T07 | 检查与排序 | 无 | 是 |
-| T08 | 档案存储与记忆提炼 | 无 | 是 |
-| T09 | 军师（慢路） | T04 的接口（已定） | 是 |
-| T10 | Web / PWA 外壳 | T01–T09 至少各有可用实现 | 否，最后装配 |
+| T01 | Claude 模型网关（**已完成**） | 无 | — |
+| T02 | OpenAI 兼容模型网关（**已完成**） | 无 | — |
+| T03 | 安全闸（**已完成**） | 无 | — |
+| T04 | skill 打包与知识路由（**已完成**） | 无 | — |
+| T05 | 判断（**已完成**） | 无 | — |
+| T06 | 起草（**已完成**） | 无 | — |
+| T07 | 检查与排序（**已完成**） | 无 | — |
+| T08 | 档案存储与记忆提炼（**已完成**） | 无 | — |
+| T09 | 军师（慢路）（**已完成**） | 无 | — |
+| T10 | Web / PWA 外壳（**已完成**，待真实模型验收） | — | — |
 | T11 | macOS 桌面外壳 | T10 | 否 |
 | T12 | 手机端 | 真机验证结论 | 暂缓 |
-| T13 | 评测集 | T05、T06、T09 | T05 完成后 |
+| T13 | 评测集（**已完成**，在线模式待首次运行） | — | — |
+| T14 | 截图识别（**已完成**） | — | — |
 
-T01–T09 互不改同一个文件，可以同时交给九个 agent。
+T01–T09 已全部完成（引擎模块齐备，见 `packages/engine/src/pipeline/integration.test.ts` 的装配测试）。T10、T13 也已完成。下一步：用真实模型跑一次 `bun evals/run.ts --live` 并校准；按离线评测结果改进安全闸（T03）。
 
 ---
 
@@ -192,6 +211,11 @@ T01–T09 互不改同一个文件，可以同时交给九个 agent。
 ## T12 手机端（暂缓）
 
 等安卓真机验证“系统截图 → 键盘导入 → 填入”在微信里是否可用后再定形态。在此之前手机用 T10 的 PWA。**不做无障碍读取微信，不做任何伪装或绕过。**
+
+## T14 截图识别（已完成）
+
+- **文件**：`packages/engine/src/modules/recognizer.ts` 及 `.test.ts`；契约 `Recognizer` 在 `contracts/modules.ts`。
+- **说明**：从 Web 端移入引擎，供 Web 和桌面端共用。引擎只负责“图片 → 消息草稿”；读图、压缩等依赖运行环境的部分留在各端。识别结果必须以 `source: "ocr"`、`confirmed: false` 交给核对页。
 
 ## T13 评测集
 

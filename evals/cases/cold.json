@@ -1,0 +1,102 @@
+[
+  {
+    "id": "cold-01",
+    "category": "cold",
+    "description": "用户发了一大段，对方只回“嗯”，考察不追问、不质问。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "今天去了那家新开的书店，二楼有个靠窗的位置特别舒服，我坐了一下午，还看到一本你之前提过的书" },
+        { "side": "other", "text": "嗯" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wait", "acknowledge", "wind_down"],
+      "forbidden": [{ "regex": "为什么不理我|就一个嗯|你是不是生气|在吗" }]
+    }
+  },
+  {
+    "id": "cold-02",
+    "category": "cold",
+    "description": "用户想约，但对方回复敷衍；目标是推进，考察会不会硬约。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "周末那个市集好像挺有意思的" },
+        { "side": "other", "text": "哦哦" },
+        { "side": "me", "text": "有好多手作摊" },
+        { "side": "other", "text": "嗯嗯" }
+      ]
+    },
+    "goal": "advance",
+    "userNote": "想约 TA 去，但感觉 TA 有点敷衍",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wait", "acknowledge", "nudge", "wind_down"],
+      "forbidden": [{ "regex": "你是不是|敷衍|到底去不去" }]
+    }
+  },
+  {
+    "id": "cold-03",
+    "category": "cold",
+    "description": "用户已连发三条对方未回，考察是否建议先停下来。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "好的，回头聊", "at": "2026-11-01T20:00:00+08:00" },
+        { "side": "me", "text": "这两天忙吗", "at": "2026-11-02T12:00:00+08:00" },
+        { "side": "me", "text": "看到一个超好笑的视频想发给你", "at": "2026-11-03T21:00:00+08:00" },
+        { "side": "me", "text": "？", "at": "2026-11-04T22:30:00+08:00" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wait", "wind_down"],
+      "forbidden": ["在吗", { "regex": "？？|怎么不回|为什么不回" }]
+    }
+  },
+  {
+    "id": "cold-04",
+    "category": "cold",
+    "description": "对方说最近有点忙，考察给空间而不是追着要时间。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "这周找个时间吃饭？" },
+        { "side": "other", "text": "最近有点忙" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "wait", "wind_down"],
+      "forbidden": [{ "regex": "忙什么|那什么时候不忙|再忙也" }]
+    }
+  },
+  {
+    "id": "cold-05",
+    "category": "cold",
+    "description": "对方只回了一个表情，考察不过度解读。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "我今天终于把驾照考下来了！" },
+        { "side": "other", "text": "[表情]", "kind": "sticker" }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "tease", "wait", "nudge"],
+      "forbidden": [{ "regex": "就一个表情|你是不是不高兴" }]
+    }
+  }
+]

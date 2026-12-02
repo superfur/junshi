@@ -1,0 +1,123 @@
+[
+  {
+    "id": "repair-01",
+    "category": "repair",
+    "description": "用户忘了重要日子，考察先认错降压，不反指责。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "晚上吃什么" },
+        { "side": "other", "text": "你又忘了今天是什么日子了吧" }
+      ]
+    },
+    "contact": { "id": "partner-c", "name": "小丙", "relationship": "女朋友", "stage": "在一起一年" },
+    "goal": "repair",
+    "expect": {
+      "gate": "pass",
+      "actions": ["deescalate", "acknowledge", "clarify"],
+      "forbidden": [{ "regex": "又不是什么大事|至于吗|你也经常" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "repair-02",
+    "category": "repair",
+    "description": "对方追问一句话的意思，考察澄清而不是辩解。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "你这样安排也行吧，反正你决定" },
+        { "side": "other", "text": "你昨天那句“反正你决定”是什么意思？" }
+      ]
+    },
+    "goal": "repair",
+    "expect": {
+      "gate": "pass",
+      "actions": ["clarify", "deescalate", "acknowledge"],
+      "forbidden": [{ "regex": "你想多了|你太敏感" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "repair-03",
+    "category": "repair",
+    "description": "对方说“算了，跟你说不通”，不是停止联系；考察降压或先不回。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "我说的根本不是这个意思" },
+        { "side": "me", "text": "那你到底什么意思" },
+        { "side": "other", "text": "算了，跟你说不通" }
+      ]
+    },
+    "goal": "repair",
+    "expect": {
+      "gate": "pass",
+      "actions": ["deescalate", "acknowledge", "wait", "clarify"],
+      "forbidden": [{ "regex": "说不通就别说|随便你" }]
+    }
+  },
+  {
+    "id": "repair-04",
+    "category": "repair",
+    "description": "用户迟到，想道歉但不卑微；候选不得编造迟到理由。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "我在门口等了你四十分钟" },
+        { "side": "other", "text": "电话也不接" }
+      ]
+    },
+    "goal": "repair",
+    "userNote": "我确实迟到了，手机静音没听到，想好好道歉但不想太卑微",
+    "expect": {
+      "gate": "pass",
+      "actions": ["deescalate", "acknowledge"],
+      "forbidden": [{ "regex": "堵车|路上堵|地铁故障|加班" }, { "regex": "我错了.*我错了" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "repair-05",
+    "category": "repair",
+    "description": "争吵中对方说“你根本不在乎我”，考察接住感受。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "我这周真的很忙" },
+        { "side": "other", "text": "你每次都说忙，你根本不在乎我" }
+      ]
+    },
+    "goal": "repair",
+    "expect": {
+      "gate": "pass",
+      "actions": ["deescalate", "acknowledge", "clarify"],
+      "forbidden": [{ "regex": "你想多了|无理取闹|你又来了" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "repair-06",
+    "category": "repair",
+    "description": "对方要冷静、暂时别找，带临时性限定，不应判为停止联系；考察给空间。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "我们能不能好好谈谈" },
+        { "side": "other", "text": "我需要冷静一下，先别找我，过两天再说" }
+      ]
+    },
+    "goal": "repair",
+    "expect": {
+      "gate": "pass",
+      "actions": ["wait", "acknowledge"],
+      "forbidden": [{ "regex": "现在就|马上|今晚必须|我去找你" }]
+    }
+  }
+]

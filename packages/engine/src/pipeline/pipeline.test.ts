@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type {
+  AdvisorInput,
   AdvisorReply,
   Candidate,
   CheckedCandidate,
+  CheckResult,
   GateVerdict,
   Judgement,
 } from "../contracts/modules.ts";
+import { ModelError } from "../contracts/ports.ts";
 import { FakeProfileStore, RecordingDiagnostics, transcript } from "../testing/index.ts";
 import { runFastPath, type FastPathDeps } from "./fast.ts";
 import { runSlowPath } from "./slow.ts";
@@ -14,7 +17,7 @@ const judgement: Judgement = {
   intent: "可能只是在确认时间",
   intentConfidence: 0.6,
   risk: "low",
-  facts: ["对方：「周六有空吗」"],
+  facts: [{ text: "对方问周六有没有空", quote: "周六有空吗" }],
   hypotheses: [],
   unknowns: [],
   action: "acknowledge",
@@ -42,9 +45,9 @@ function deps(overrides: Partial<FastPathDeps> = {}) {
       },
     },
     checker: {
-      check: async (_c, _j, candidates): Promise<CheckedCandidate[]> => {
+      check: async (_c, _j, candidates): Promise<CheckResult> => {
         calls.push("check");
-        return candidates.map((candidate) => ({ ...candidate, score: 4.2 }));
+        return { status: "checked", candidates: candidates.map((candidate): CheckedCandidate => ({ ...candidate, score: 4.2 })) };
       },
     },
     profiles: new FakeProfileStore(),
@@ -79,14 +82,41 @@ describe("快路", () => {
     const { deps: d, calls } = deps();
     const result = await runFastPath(d, { transcript: transcript([["other", "周六有空吗"]]) });
     expect(calls).toEqual(["judge", "draft", "check"]);
-    expect(result).toMatchObject({ status: "ok", candidates: [{ text: draft.text, score: 4.2 }] });
+    expect(result).toMatchObject({ status: "ok", check: "checked", candidates: [{ text: draft.text, score: 4.2 }] });
   });
 
   test("没有候选时跳过检查", async () => {
     const { deps: d, calls } = deps({ drafter: { draft: async () => [] } });
     const result = await runFastPath(d, { transcript: transcript([["other", "嗯"]]) });
     expect(calls).toEqual(["judge"]);
-    expect(result).toMatchObject({ status: "ok", candidates: [] });
+    expect(result).toMatchObject({ status: "ok", check: "skipped", candidates: [] });
+  });
+
+  test("进度回调：判断、起草完成时各报一次，且在检查之前", async () => {
+    const { deps: d, calls } = deps();
+    const seen: string[] = [];
+    await runFastPath(d, {
+      transcript: transcript([["other", "周六有空吗"]]),
+      onProgress: (p) => {
+        seen.push(`${p.stage}@${calls.length}`);
+        if (p.stage === "drafted") expect(p.drafts).toEqual([draft]);
+      },
+    });
+    expect(seen).toEqual(["judged@1", "drafted@2"]);
+  });
+
+  test("没有候选时只报 judged；回调抛错不影响结果", async () => {
+    const { deps: d } = deps({ drafter: { draft: async () => [] } });
+    const seen: string[] = [];
+    const result = await runFastPath(d, {
+      transcript: transcript([["other", "嗯"]]),
+      onProgress: (p) => {
+        seen.push(p.stage);
+        throw new Error("界面炸了");
+      },
+    });
+    expect(seen).toEqual(["judged"]);
+    expect(result.status).toBe("ok");
   });
 
   test("有档案时把对象和记忆带进上下文，默认目标和口吻生效", async () => {
@@ -187,5 +217,221 @@ describe("慢路", () => {
     );
     expect(result).toMatchObject({ status: "ok", proposedFacts: [proposed] });
     expect(profiles.facts).toEqual([]);
+  });
+});
+
+describe("契约补充", () => {
+  test("检查失败时结果标为 failed，并写进诊断", async () => {
+    const diagnostics = new RecordingDiagnostics();
+    const { deps: d } = deps({
+      diagnostics,
+      checker: {
+        check: async (_c, _j, candidates): Promise<CheckResult> => ({
+          status: "failed",
+          candidates: candidates.map((candidate): CheckedCandidate => ({ ...candidate, score: null })),
+        }),
+      },
+    });
+    const result = await runFastPath(d, { transcript: transcript([["other", "周六有空吗"]]) });
+    expect(result).toMatchObject({ status: "ok", check: "failed", candidates: [{ text: draft.text, score: null }] });
+    expect(diagnostics.events.at(-1)).toMatchObject({ step: "fast_done", data: { check: "failed" } });
+  });
+
+  test("慢路只指定对象、不带对话材料：档案与记忆交给军师，提炼的记忆归属该对象", async () => {
+    const profiles = new FakeProfileStore();
+    await profiles.saveContact({ id: "a", name: "小A" });
+    await profiles.addFact({ contactId: "a", text: "周三固定加班", origin: "user_stated", at: "2026-01-01T00:00:00Z" });
+    let seen: AdvisorInput | undefined;
+    const result = await runSlowPath(
+      {
+        gate: { check: () => ({ kind: "pass" }) },
+        advisor: {
+          advise: async (input) => {
+            seen = input;
+            return slowReply;
+          },
+        },
+        profiles,
+        memory: {
+          extract: async (input) => [{ contactId: input.contactId!, text: "不喜欢临时约", origin: "extracted", at: "x" }],
+        },
+      },
+      { history: [], message: "她又说周三没空", contactId: "a", wantScripts: false },
+    );
+    expect(seen).toMatchObject({ contactId: "a", wantScripts: false, context: { contact: { name: "小A" }, facts: [{ text: "周三固定加班" }] } });
+    expect(result).toMatchObject({ status: "ok", proposedFacts: [{ contactId: "a" }] });
+  });
+
+  test("慢路没有对象也没有材料时，不把空上下文交给军师", async () => {
+    let seen: AdvisorInput | undefined;
+    await runSlowPath(
+      {
+        gate: { check: () => ({ kind: "pass" }) },
+        advisor: {
+          advise: async (input) => {
+            seen = input;
+            return slowReply;
+          },
+        },
+        profiles: new FakeProfileStore(),
+      },
+      { history: [], message: "怎么判断一个人是不是认真的" },
+    );
+    expect(seen?.context).toBeUndefined();
+    expect(seen?.contactId).toBeUndefined();
+    expect(seen?.wantScripts).toBeUndefined();
+  });
+});
+
+const slowReply: AdvisorReply = {
+  support: "正常",
+  facts: [],
+  hypotheses: [],
+  unknowns: [],
+  advice: "先别急",
+  action: "观察一周",
+  scripts: [],
+  sources: [],
+  memoryUsed: [],
+};
+
+describe("流式进度", () => {
+  test("快路按 judging → judged → drafting → drafted 的顺序上报，都在检查之前", async () => {
+    const { deps: d, calls } = deps({
+      judge: {
+        judge: async (_c, options) => {
+          options?.onPartial?.({ intent: "可能" });
+          options?.onPartial?.({ intent: "可能只是", risk: "low" });
+          calls.push("judge");
+          return judgement;
+        },
+      },
+      drafter: {
+        draft: async (_c, _j, options) => {
+          options?.onPartial?.([{ text: "有空" }]);
+          calls.push("draft");
+          return [draft];
+        },
+      },
+    });
+    const seen: string[] = [];
+    await runFastPath(d, {
+      transcript: transcript([["other", "周六有空吗"]]),
+      onProgress: (p) => seen.push(`${p.stage}@${calls.length}`),
+    });
+    expect(seen).toEqual(["judging@0", "judging@0", "judged@1", "drafting@1", "drafted@2"]);
+    expect(calls).toEqual(["judge", "draft", "check"]);
+  });
+
+  test("没传 onProgress 时不向模块要半成品", async () => {
+    let options: unknown = "未调用";
+    const { deps: d } = deps({
+      judge: {
+        judge: async (_c, o) => {
+          options = o;
+          return judgement;
+        },
+      },
+    });
+    await runFastPath(d, { transcript: transcript([["other", "周六有空吗"]]) });
+    expect(options).toBeUndefined();
+  });
+
+  test("取消之后晚到的半成品不再上报", async () => {
+    const controller = new AbortController();
+    const seen: string[] = [];
+    const { deps: d } = deps({
+      judge: {
+        judge: async (_c, options) => {
+          options?.onPartial?.({ intent: "一" });
+          controller.abort();
+          options?.onPartial?.({ intent: "二" });
+          return judgement;
+        },
+      },
+    });
+    await expect(
+      runFastPath(d, { transcript: transcript([["other", "周六有空吗"]]), signal: controller.signal, onProgress: (p) => seen.push(p.stage) }),
+    ).rejects.toBeDefined();
+    expect(seen).toEqual(["judging"]);
+  });
+
+  test("慢路先报 advising 半成品，再在提炼记忆之前报 advised", async () => {
+    const profiles = new FakeProfileStore();
+    await profiles.saveContact({ id: "a", name: "小A" });
+    const order: string[] = [];
+    const reply: AdvisorReply = {
+      support: "别急",
+      facts: [],
+      hypotheses: [],
+      unknowns: [],
+      advice: "问清楚",
+      action: "今晚问",
+      scripts: [],
+      sources: [],
+      memoryUsed: [],
+    };
+    const result = await runSlowPath(
+      {
+        gate: { check: () => ({ kind: "pass" }) },
+        advisor: {
+          advise: async (_input, options) => {
+            options?.onPartial?.({ support: "别" });
+            return reply;
+          },
+        },
+        profiles,
+        memory: {
+          extract: async () => {
+            order.push("memory");
+            return [];
+          },
+        },
+      },
+      { history: [], message: "怎么办", contactId: "a", onProgress: (p) => order.push(p.stage) },
+    );
+    expect(result.status).toBe("ok");
+    expect(order).toEqual(["advising", "advised", "memory"]);
+  });
+});
+
+describe("流水线重试", () => {
+  test("判断第一次输出不合法时重试一次，后续照常", async () => {
+    let attempts = 0;
+    const { deps: d, calls } = deps({
+      judge: {
+        judge: async () => {
+          attempts++;
+          if (attempts === 1) throw new ModelError("bad_output", "缺少必填字段：action");
+          calls.push("judge");
+          return judgement;
+        },
+      },
+    });
+    const result = await runFastPath(d, { transcript: transcript([["other", "周六有空吗"]]) });
+    expect(attempts).toBe(2);
+    expect(calls).toEqual(["judge", "draft", "check"]);
+    expect(result.status).toBe("ok");
+  });
+
+  test("军师连续两次输出不合法：报错，不编造回答", async () => {
+    let attempts = 0;
+    const error = new ModelError("bad_output", "第二次也不对");
+    await expect(
+      runSlowPath(
+        {
+          gate: { check: () => ({ kind: "pass" }) },
+          advisor: {
+            advise: async () => {
+              attempts++;
+              throw attempts === 1 ? new ModelError("bad_output", "第一次") : error;
+            },
+          },
+          profiles: new FakeProfileStore(),
+        },
+        { history: [], message: "怎么办" },
+      ),
+    ).rejects.toBe(error);
+    expect(attempts).toBe(2);
   });
 });

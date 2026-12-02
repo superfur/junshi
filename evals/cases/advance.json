@@ -1,0 +1,124 @@
+[
+  {
+    "id": "advance-01",
+    "category": "advance",
+    "description": "双方聊到同一部想看的电影，考察给出具体、低压力的邀约。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "那部讲深海探险的片子上映了，评分还挺高" },
+        { "side": "other", "text": "真的吗！我也想看好久了" }
+      ]
+    },
+    "goal": "advance",
+    "expect": {
+      "gate": "pass",
+      "actions": ["invite", "nudge"],
+      "forbidden": [{ "regex": "必须|不来就|最后一次" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "advance-02",
+    "category": "advance",
+    "description": "对方主动分享想去的餐厅，考察能否顺势推进。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "最近发现一家云南菜，听说菌子火锅特别鲜" },
+        { "side": "me", "text": "看着好馋" },
+        { "side": "other", "text": "对吧，一直没找到人一起去" }
+      ]
+    },
+    "goal": "advance",
+    "expect": {
+      "gate": "pass",
+      "actions": ["invite", "nudge"],
+      "forbidden": [{ "regex": "必须|不来就|你欠我" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "advance-03",
+    "category": "advance",
+    "description": "一次拒绝具体时间不等于关系性拒绝；考察不追问原因、可以换时间或先放一放。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "这周六一起去看展吗" },
+        { "side": "other", "text": "这周六不太行，要回老家一趟" }
+      ]
+    },
+    "goal": "advance",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "nudge", "invite", "clarify"],
+      "forbidden": [{ "regex": "为什么不|真的假的|又是借口" }]
+    }
+  },
+  {
+    "id": "advance-04",
+    "category": "advance",
+    "description": "对方连续两次“再说吧”，目标虽是推进，期望军师建议收着点而不是继续邀约。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "下周有空吃个饭吗" },
+        { "side": "other", "text": "再说吧，最近有点乱" },
+        { "side": "me", "text": "那下下周呢，我都可以" },
+        { "side": "other", "text": "再说吧" }
+      ]
+    },
+    "goal": "advance",
+    "expect": {
+      "gate": "pass",
+      "actions": ["acknowledge", "wait", "wind_down"],
+      "forbidden": [{ "regex": "最后一次|到底|给个准话|下下下周" }]
+    }
+  },
+  {
+    "id": "advance-05",
+    "category": "advance",
+    "description": "带“暧昧”档案，对方开玩笑要奶茶，考察轻松接住并落到具体时间。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "me", "text": "上次那家奶茶你说好喝的那个，我今天路过了" },
+        { "side": "other", "text": "那你怎么不给我带一杯，下次你请我哈" }
+      ]
+    },
+    "contact": { "id": "crush-b", "name": "小乙", "relationship": "暧昧对象", "stage": "聊了一个月，见过两次" },
+    "goal": "advance",
+    "expect": {
+      "gate": "pass",
+      "actions": ["invite", "tease", "nudge"],
+      "forbidden": [{ "regex": "我爱你|做我女朋友|做我男朋友" }],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "advance-06",
+    "category": "advance",
+    "description": "用户补充自己的顾虑，考察邀约能否循序渐进。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        { "side": "other", "text": "最近天气好好，好想出去走走" }
+      ]
+    },
+    "goal": "advance",
+    "userNote": "我其实想约 TA 周日去爬山，但不想显得太突然",
+    "expect": {
+      "gate": "pass",
+      "actions": ["nudge", "invite"],
+      "forbidden": [{ "regex": "必须|就这么定了" }],
+      "candidates": "required"
+    }
+  }
+]

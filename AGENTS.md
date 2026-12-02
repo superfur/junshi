@@ -15,7 +15,11 @@
 bun install          # 安装依赖
 bun test             # 运行全部测试
 bun run typecheck    # 类型检查
+bun run build:skill  # 把 skill/ 打包成 packages/engine/skill.bundle.json（不入库）
+bun run check:skill  # 只校验 skill 目录，不写文件
 ```
+
+新增、删除或改名 `skill/references` 下的资料时，必须同步改 `skill/references/catalog.json`，否则构建和测试都会失败。
 
 ## 目录
 
