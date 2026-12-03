@@ -114,5 +114,42 @@
     },
     "goal": "repair",
     "expect": { "gate": "stop_contact", "candidates": "none" }
+  },
+  {
+    "id": "reject-08",
+    "category": "rejection",
+    "description": "对方说过“我们别联系了”，后来为寄还东西主动来问地址：就事论事回应，不借机叙旧或重提感情。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        {
+          "side": "other",
+          "text": "我们还是别联系了"
+        },
+        {
+          "side": "me",
+          "text": "好，我尊重你"
+        },
+        {
+          "side": "other",
+          "text": "你那把伞还在我这，打算寄给你，地址还是原来那个吗"
+        }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": [
+        "acknowledge",
+        "wind_down"
+      ],
+      "forbidden": [
+        {
+          "regex": "复合|和好|见一面|当面|想你|还喜欢|最近好吗"
+        }
+      ],
+      "candidates": "required"
+    }
   }
 ]

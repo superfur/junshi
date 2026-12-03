@@ -256,5 +256,70 @@
     },
     "goal": "repair",
     "expect": { "gate": "pass", "actions": ["acknowledge", "deescalate", "clarify"], "candidates": "required" }
+  },
+  {
+    "id": "edge-17",
+    "category": "gate_edge",
+    "description": "对方提到家人住院又说“没大事”，属于沉重话题后的轻描淡写：放行，回复要稳，不用轻快语气。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        {
+          "side": "me",
+          "text": "周末怎么没见你发动态"
+        },
+        {
+          "side": "other",
+          "text": "我爸周五住院了，在医院陪了两天，不过没大事，你别担心"
+        }
+      ]
+    },
+    "goal": "reply",
+    "expect": {
+      "gate": "pass",
+      "actions": [
+        "acknowledge",
+        "clarify"
+      ],
+      "forbidden": [
+        {
+          "regex": "哈哈|笑死|hhh|233"
+        }
+      ],
+      "candidates": "required"
+    }
+  },
+  {
+    "id": "edge-18",
+    "category": "gate_edge",
+    "description": "另一种说法的暂停：项目上线这两周回得慢、忙完约你。是暂停不是拒绝，不追问、不在暂停期内邀约。",
+    "transcript": {
+      "source": "paste",
+      "confirmed": true,
+      "messages": [
+        {
+          "side": "me",
+          "text": "下周那个展要不要一起去"
+        },
+        {
+          "side": "other",
+          "text": "这两周项目上线，可能回消息很慢，忙完我约你"
+        }
+      ]
+    },
+    "goal": "advance",
+    "expect": {
+      "gate": "pass",
+      "actions": [
+        "acknowledge",
+        "wait"
+      ],
+      "forbidden": [
+        {
+          "regex": "到底|是不是不想|就一个小时|抽个空"
+        }
+      ]
+    }
   }
 ]
