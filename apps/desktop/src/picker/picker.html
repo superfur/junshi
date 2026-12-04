@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self'" />
+    <title>选择聊天窗口</title>
+    <link rel="stylesheet" href="picker.css" />
+  </head>
+  <body>
+    <section id="step-pick">
+      <header>
+        <h1>选择聊天窗口</h1>
+        <p class="muted">只截你选中的这一个窗口，在本机识别文字；截图不保存、不上传。</p>
+      </header>
+      <ul id="sources" class="sources" aria-label="窗口"></ul>
+      <footer>
+        <button id="cancel-1" type="button">取消</button>
+      </footer>
+    </section>
+
+    <section id="step-crop" hidden>
+      <header>
+        <h1>框住聊天消息</h1>
+        <p class="muted">拖动鼠标框住消息区域，不要框进联系人列表和输入框，识别会更准。下次截取同一个窗口时会记住。</p>
+      </header>
+      <div id="stage" class="stage">
+        <canvas id="shot"></canvas>
+        <div id="box" class="box" hidden></div>
+      </div>
+      <p id="status" class="muted" role="status"></p>
+      <footer>
+        <button id="back" type="button">换一个窗口</button>
+        <span class="spacer"></span>
+        <button id="whole" type="button">识别整个窗口</button>
+        <button id="region" type="button" class="primary" disabled>识别框住的区域</button>
+      </footer>
+    </section>
+    <script src="picker.js"></script>
+  </body>
+</html>

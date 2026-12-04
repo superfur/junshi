@@ -1,0 +1,22 @@
+{
+  "name": "@junshi/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "macOS 桌面端（T11）：截取选中的聊天窗口、本机识别、核对后分析，把候选填进输入框但不发送。",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build:native": "mkdir -p native/build && swiftc -O native/junshi-native.swift -o native/build/junshi-native",
+    "build:web": "bun run --cwd ../web build",
+    "build:app": "bun scripts/build.ts",
+    "build": "bun run build:native && bun run build:web && bun run build:app",
+    "start": "bun run setup && bun run build && electron .",
+    "dev": "bun run setup && bun run build:native && bun run build:app && JUNSHI_WEB_URL=http://localhost:5173 electron .",
+    "typecheck": "tsc --noEmit",
+    "setup": "NODE_USE_ENV_PROXY=1 install-electron"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "electron": "45"
+  },
+  "license": "MIT"
+}
