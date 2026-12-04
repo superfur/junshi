@@ -5,11 +5,12 @@ import { parsePaste } from "../lib/parse.ts";
 import { fileToModelImage, recognizeScreenshots } from "../lib/vision.ts";
 import { ErrorBox, Field, Segmented, Spinner } from "../ui.tsx";
 import { missingVisionConfig } from "../lib/settings.ts";
+import { desktop } from "../lib/desktop.ts";
 
 const MAX_IMAGES = 6;
 
 export function InputPage({ ctx }: { ctx: AppCtx }) {
-  const [mode, setMode] = useState<"paste" | "ocr">("paste");
+  const [mode, setMode] = useState<"window" | "paste" | "ocr">(desktop ? "window" : "paste");
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState("");
@@ -86,12 +87,30 @@ export function InputPage({ ctx }: { ctx: AppCtx }) {
           setError(null);
         }}
         options={[
+          ...(desktop ? [{ id: "window" as const, label: "截取窗口" }] : []),
           { id: "paste", label: "粘贴文字" },
           { id: "ocr", label: "上传截图" },
         ]}
       />
 
-      {mode === "paste" ? (
+      {mode === "window" ? (
+        <>
+          <p className="muted">
+            选一个聊天窗口、框住消息区域，在这台电脑上识别文字，识别完逐条核对。截图不保存、不上传。快捷键 ⌘⇧K。
+          </p>
+          {ctx.capture.status === "problem" && <p className="problem">{ctx.capture.message}</p>}
+          {ctx.capture.status === "error" && <ErrorBox error={ctx.capture.error} onRetry={ctx.captureWindow} />}
+          {ctx.capture.status === "busy" ? (
+            <Spinner text="等你选窗口…" />
+          ) : (
+            <div className="actions">
+              <button className="btn btn-primary" onClick={ctx.captureWindow}>
+                截取聊天窗口
+              </button>
+            </div>
+          )}
+        </>
+      ) : mode === "paste" ? (
         <>
           <Field label="聊天内容" hint={`每行一条，用“我：”“对方：”${contact ? `或“${contact.name}：”` : ""}开头；认不出的下一步再标。`}>
             <textarea

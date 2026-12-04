@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { runFastPath, type Candidate, type ContactProfile, type Judgement, type PartialCandidate, type PartialJudgement, type FastPathProgress, type FastPathResult, type GoalId, type ModelGateway, type StyleId, type Transcript } from "@junshi/engine";
 import type { OfflineGateway } from "./dev/offline-gateway.ts";
 import { fastDeps, profiles, store } from "./lib/engine.ts";
+import { desktop } from "./lib/desktop.ts";
 import { createGateway } from "./lib/gateway.ts";
-import type { DraftMessage } from "./lib/parse.ts";
+import { draftId, type DraftMessage } from "./lib/parse.ts";
 import { DEFAULT_SETTINGS, loadApiKey, loadSettings, loadVisionApiKey, missingConfig, type Settings } from "./lib/settings.ts";
 import { AdvisorPage } from "./pages/AdvisorPage.tsx";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
@@ -40,6 +41,13 @@ export interface AnalysisOptions {
   style: StyleId;
   userNote: string;
 }
+
+/** 桌面端截取聊天窗口的进度。 */
+export type CaptureState =
+  | { status: "idle" }
+  | { status: "busy" }
+  | { status: "problem"; message: string }
+  | { status: "error"; error: unknown };
 
 export type FastState =
   | { status: "idle" }
@@ -83,6 +91,9 @@ export interface AppCtx {
   /** 取消正在进行的快路分析：中断模型请求，回到未开始状态。 */
   cancelFastPath: () => void;
   resetAll: () => void;
+  /** 桌面端：截取聊天窗口并在本机识别，成功后进核对页。浏览器里不会被调用。 */
+  captureWindow: () => void;
+  capture: CaptureState;
 }
 
 function toLoadingState(p: FastPathProgress): FastState {
@@ -109,6 +120,7 @@ export function App({ offline }: { offline: OfflineGateway | undefined }) {
   const [transcript, setTranscript] = useState<Transcript | null>(null);
   const [options, setOptions] = useState<AnalysisOptions>({ goal: "reply", style: "steady", userNote: "" });
   const [fast, setFast] = useState<FastState>({ status: "idle" });
+  const [capture, setCapture] = useState<CaptureState>({ status: "idle" });
   // 只认最近一次运行的结果，旧的晚到结果丢弃。
   const runToken = useRef(0);
   const fastAbort = useRef<AbortController | null>(null);
@@ -146,6 +158,33 @@ export function App({ offline }: { offline: OfflineGateway | undefined }) {
     if (import.meta.env.DEV && offline) return offline.gateway;
     return missingConfig(settings, apiKey).length === 0 ? createGateway(settings, apiKey, visionApiKey) : null;
   }, [offline, settings, apiKey, visionApiKey]);
+
+  const captureWindow = useCallback(async () => {
+    if (!desktop) return;
+    go("input");
+    setCapture({ status: "busy" });
+    try {
+      const result = await desktop.captureChat();
+      if (result.status === "ok") {
+        // 本机识别的结果只是草稿，和上传截图一样必须先核对。
+        setDraft({ source: "ocr", messages: result.messages.map((m) => ({ id: draftId(), side: m.side, text: m.text })) });
+        setTranscript(null);
+        setCapture({ status: "idle" });
+        go("review");
+      } else if (result.status === "denied") {
+        setCapture({ status: "problem", message: result.message });
+      } else if (result.status === "empty") {
+        setCapture({ status: "problem", message: "没认出聊天内容。框选时只框住消息区域再试一次。" });
+      } else {
+        setCapture({ status: "idle" });
+      }
+    } catch (error) {
+      setCapture({ status: "error", error });
+    }
+  }, [go]);
+
+  // 全局快捷键（⌘⇧K）触发的截取。
+  useEffect(() => desktop?.onCaptureRequest(() => void captureWindow()), [captureWindow]);
 
   const ctx: AppCtx = {
     go,
@@ -199,6 +238,8 @@ export function App({ offline }: { offline: OfflineGateway | undefined }) {
       fastAbort.current = null;
       setFast({ status: "idle" });
     },
+    captureWindow: () => void captureWindow(),
+    capture,
     resetAll: () => {
       runToken.current++;
       fastAbort.current?.abort();

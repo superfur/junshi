@@ -1,7 +1,7 @@
 import type { CheckedCandidate, GateVerdict, Judgement, PartialCandidate, PartialJudgement } from "@junshi/engine";
 import { NeedsSetup, type AppCtx } from "../App.tsx";
 import { ACTIONS, BLOCK_REASONS, HALT_TITLES, OUT_OF_BOUNDS_LABELS, RISKS } from "../lib/labels.ts";
-import { Card, CopyButton, ErrorBox, Spinner, TextList } from "../ui.tsx";
+import { Card, CopyButton, ErrorBox, FillButton, Spinner, TextList } from "../ui.tsx";
 
 export function ResultPage({ ctx }: { ctx: AppCtx }) {
   const { transcript, fast } = ctx;
@@ -276,7 +276,12 @@ export function CandidateCard({ candidate: c }: { candidate: CheckedCandidate | 
       </p>
       <div className="candidate-foot">
         {c.score !== undefined && <span className="muted small">{c.score === null ? "未评分" : `评分 ${c.score}`}</span>}
-        {!blocked && <CopyButton text={c.text} />}
+        {!blocked && (
+          <span className="candidate-buttons">
+            <FillButton text={c.text} />
+            <CopyButton text={c.text} />
+          </span>
+        )}
       </div>
     </Card>
   );

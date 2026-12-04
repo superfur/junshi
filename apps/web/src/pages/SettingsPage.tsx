@@ -3,7 +3,9 @@ import { listStyles } from "@junshi/engine";
 import type { AppCtx } from "../App.tsx";
 import { store } from "../lib/engine.ts";
 import { createGateway, testConnection } from "../lib/gateway.ts";
+import { desktop } from "../lib/desktop.ts";
 import {
+  clearSecrets,
   missingConfig,
   missingVisionConfig,
   saveApiKey,
@@ -212,7 +214,11 @@ export function SettingsPage({ ctx }: { ctx: AppCtx }) {
           )}
         </div>
 
-        <p className="privacy">密钥只保存在这台设备的浏览器里。请求直接从浏览器发往你配置的服务商，不经过任何其他服务器。</p>
+        <p className="privacy">
+          {desktop
+            ? "密钥用系统钥匙串加密，只保存在这台电脑上。请求直接从这台电脑发往你配置的服务商，不经过任何其他服务器。"
+            : "密钥只保存在这台设备的浏览器里。请求直接从浏览器发往你配置的服务商，不经过任何其他服务器。"}
+        </p>
 
         {problem && <p className="problem">{problem}</p>}
         {status.kind === "testing" && <Spinner text="测试中…" />}
@@ -237,6 +243,7 @@ export function SettingsPage({ ctx }: { ctx: AppCtx }) {
             onClick={async () => {
               if (!confirm("清空本机的全部数据？包括密钥、档案、记忆和咨询记录，无法恢复。")) return;
               await store.clearAll();
+              await clearSecrets();
               ctx.resetAll();
               await ctx.reloadSettings();
               await ctx.reloadContacts();

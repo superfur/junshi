@@ -1,8 +1,10 @@
 /**
  * 设置的读写。模型配置存在 "settings"；密钥单独存在 "secret:apiKey"，
  * 只在这台设备的浏览器里，不上传到任何地方（浏览器没有系统级安全存储，这是能做到的最好）。
+ * 在桌面端里，密钥改由桌面端用系统钥匙串加密保存（见 ./desktop.ts），不进 localStorage。
  */
 import type { StyleId } from "@junshi/engine";
+import { desktop } from "./desktop.ts";
 import type { LocalKeyValueStore } from "./storage.ts";
 
 export type Provider = "anthropic" | "openai";
@@ -50,22 +52,36 @@ export async function saveSettings(store: LocalKeyValueStore, settings: Settings
   await store.set(SETTINGS_KEY, settings);
 }
 
-export async function loadApiKey(store: LocalKeyValueStore): Promise<string> {
-  return (await store.get<string>(SECRET_KEY)) ?? "";
+async function loadSecret(store: LocalKeyValueStore, key: string): Promise<string> {
+  if (desktop) return desktop.secrets.get(key.replace(/^secret:/, ""));
+  return (await store.get<string>(key)) ?? "";
 }
 
-export async function saveApiKey(store: LocalKeyValueStore, key: string): Promise<void> {
-  if (key) await store.set(SECRET_KEY, key);
-  else await store.delete(SECRET_KEY);
+async function saveSecret(store: LocalKeyValueStore, key: string, value: string): Promise<void> {
+  if (desktop) return desktop.secrets.set(key.replace(/^secret:/, ""), value);
+  if (value) await store.set(key, value);
+  else await store.delete(key);
 }
 
-export async function loadVisionApiKey(store: LocalKeyValueStore): Promise<string> {
-  return (await store.get<string>(VISION_SECRET_KEY)) ?? "";
+export function loadApiKey(store: LocalKeyValueStore): Promise<string> {
+  return loadSecret(store, SECRET_KEY);
 }
 
-export async function saveVisionApiKey(store: LocalKeyValueStore, key: string): Promise<void> {
-  if (key) await store.set(VISION_SECRET_KEY, key);
-  else await store.delete(VISION_SECRET_KEY);
+export function saveApiKey(store: LocalKeyValueStore, key: string): Promise<void> {
+  return saveSecret(store, SECRET_KEY, key);
+}
+
+export function loadVisionApiKey(store: LocalKeyValueStore): Promise<string> {
+  return loadSecret(store, VISION_SECRET_KEY);
+}
+
+export function saveVisionApiKey(store: LocalKeyValueStore, key: string): Promise<void> {
+  return saveSecret(store, VISION_SECRET_KEY, key);
+}
+
+/** 清空全部密钥（“清空全部本机数据”用）。浏览器里密钥在本机存储里，随 clearAll 一起删。 */
+export async function clearSecrets(): Promise<void> {
+  if (desktop) await desktop.secrets.clear();
 }
 
 /** 识图服务商缺什么；没有单独配识图服务商时总是空数组。 */
