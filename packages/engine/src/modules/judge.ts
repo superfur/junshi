@@ -31,13 +31,15 @@ export const RISK_LEVELS: readonly Judgement["risk"][] = ["low", "medium", "high
 export const JUDGE_SKILL_SECTIONS = ["核心原则", "输入证据边界", "每次分析", "经典社交体系的使用边界", "安全边界"];
 
 const ACTION_GUIDE: Record<ActionId, string> = {
-  acknowledge: "承接：接住对方的话题或情绪，不急着推进",
+  acknowledge:
+    "承接：接住对方的话题或情绪，不急着推进；对方说明理由并约了回归时间的暂停（如“今晚加班，明天说”）也选它：简短确认、表达支持",
   deescalate: "降压：对方有不满或冲突升温时先缓和",
   tease: "调侃：气氛轻松、互动积极时适度玩笑",
   nudge: "轻推：在现有话题上往前推一小步",
   invite: "约见：提出具体邀约",
   clarify: "澄清：信息含糊或有误会时问清楚",
-  wind_down: "收线：自然结束本轮或降低投入",
+  wind_down:
+    "收线：对方兴趣下降、互动失衡或用户想降低投入时，自然结束话题并减少投入；对方只是暂时没空、并说了何时再聊，不算收线",
   wait: "这轮先不回：此时回复弊大于利，或应尊重对方的沉默与边界",
 };
 
