@@ -9,13 +9,22 @@
 
 ## 现状
 
-架构主干已就绪：类型契约、端口、快慢两条流水线及其测试。引擎的九个模块和截图识别已全部实现并有测试；Web 端（`bun run dev`）和评测集（`bun evals/run.ts`）已就绪。评测已用 OpenAI 兼容网关接真实模型跑过；Claude 网关和 Web 端的真实模型验收尚未完成，桌面端和手机端尚未开工。进度与下一步见任务卡。
+架构主干已就绪：类型契约、端口、快慢两条流水线及其测试。引擎的九个模块和截图识别已全部实现并有测试；Web 端、macOS 桌面端和评测集已就绪。评测已用 OpenAI 兼容网关接真实模型跑过；Claude 网关和 Web 端的真实模型验收、桌面端在微信上的实测尚未完成，手机端尚未开工。进度与下一步见任务卡。
 
 ```bash
 bun install
 bun test
 bun run typecheck
+bun run dev          # Web 端：http://localhost:5173
+bun run desktop      # macOS 桌面端，见 apps/desktop/README.md
+bun evals/run.ts     # 评测（默认离线，--live 用真实模型）
 ```
+
+使用前在“设置”里填自己的模型服务商和密钥（Claude 或任何 OpenAI 兼容接口）。密钥只存在你自己的设备上。
+
+## 许可
+
+[MIT](LICENSE)。`skill/` 目录源自上游项目，保留其自己的 [MIT 许可](skill/LICENSE)。
 
 ## 致谢
 

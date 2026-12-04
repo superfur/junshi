@@ -29,7 +29,9 @@ bun run check:skill  # 只校验 skill 目录，不写文件
 - `packages/engine/src/testing/`　测试替身
 - `skill/`　军师的行为指令与知识库（开源 skill 的分支，见 `skill/UPSTREAM.md`）
 - `docs/`　架构与任务卡
-- `apps/`　各端外壳（尚未建立）
+- `apps/web/`　Web / PWA 端
+- `apps/desktop/`　macOS 桌面端（Electron + Swift 辅助程序）
+- `evals/`　评测集与评测脚本
 
 ## 约定
 
