@@ -1,5 +1,5 @@
 /**
- * 填入：把候选写进剪贴板，让原生辅助程序把聊天窗口切到前台并模拟一次 ⌘V。
+ * 填入：把候选写进剪贴板，让原生辅助程序把聊天窗口切到前台并模拟一次粘贴（macOS 是 ⌘V，Windows 是 Ctrl+V）。
  * 只粘贴，不模拟回车、不点发送。任何一步不行就退回“已复制，请自己粘贴”。
  * 依赖注入进来，主流程可以脱离 Electron 测试。
  */
@@ -22,7 +22,7 @@ export interface FillDeps {
   target: FillTarget | undefined;
   clipboard: ClipboardLike;
   native(args: string[]): Promise<NativeResult>;
-  /** 第一次缺辅助功能权限时向用户说明用途，并可打开系统设置。 */
+  /** 第一次缺辅助功能权限时向用户说明用途，并可打开系统设置。只有 macOS 会用到，Windows 不需要这项权限。 */
   explainAccessibility(): Promise<void>;
   /** 稍后执行（恢复剪贴板用）。 */
   later(fn: () => Promise<void>, ms: number): void;
@@ -59,7 +59,9 @@ export async function fillReply(text: string, deps: FillDeps): Promise<DesktopFi
           ? "没能把聊天窗口切到前台"
           : result.reason === "accessibility"
             ? "没有“辅助功能”权限"
-            : "填入没成功";
+            : result.reason === "blocked"
+              ? "系统不允许往这个窗口粘贴（它可能是以管理员身份运行的）"
+              : "填入没成功";
     return copied(`${why}，已复制，请自己粘贴。`);
   }
 

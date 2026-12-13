@@ -1,7 +1,10 @@
 /**
- * 选窗口小窗：第一步选窗口，第二步取一帧画面、框选消息区域，把裁好的 PNG 交回主进程。
+ * 选窗口小窗：第一步选窗口，第二步取一帧画面、框选消息区域，把结果交回主进程。
+ * 用打包的识别模型时（Windows）就在这里识别，交回文字行；否则交回裁好的 PNG，由主进程调系统识别。
  * 画面只在这个窗口的内存里，交回后小窗即关闭。
  */
+import type { OcrLine } from "@junshi/capture";
+import { localOcr } from "@junshi/capture/local-ocr";
 import { clampRect, normalizedRect, type Rect } from "./rect.ts";
 
 interface SourceInfo {
@@ -15,6 +18,7 @@ interface PickerApi {
   init(): Promise<SourceInfo[]>;
   choose(sourceId: string): Promise<boolean>;
   finish(result: unknown): void;
+  localOcr(): Promise<boolean>;
 }
 
 const api = (globalThis as unknown as { pickerApi: PickerApi }).pickerApi;
@@ -32,6 +36,10 @@ const status = $<HTMLParagraphElement>("status");
 const regionButton = $<HTMLButtonElement>("region");
 const wholeButton = $<HTMLButtonElement>("whole");
 
+/** 是否在这里用打包的模型识别；主进程说了算。 */
+let useModel = false;
+/** 模型文件由构建脚本拷在小窗自己的 ocr/ 目录里。 */
+const model = localOcr(new URL("ocr/", location.href));
 let current: SourceInfo | null = null;
 /** 归一化（0–1）的框选区域。 */
 let crop: Rect | null = null;
@@ -124,10 +132,24 @@ async function submit(useCrop: boolean) {
   const out = document.createElement("canvas");
   out.width = sw;
   out.height = sh;
-  out.getContext("2d")!.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+  // 本机识别模型要反复读像素，先声明一下，免得每次都从显存取。
+  out.getContext("2d", { willReadFrequently: true })!.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
   regionButton.disabled = true;
   wholeButton.disabled = true;
   status.textContent = "识别中…";
+  if (useModel) {
+    let lines: OcrLine[] | undefined;
+    try {
+      lines = await model.recognize(out);
+    } catch {
+      // 模型加载或识别失败：下面照旧交回图片，由主进程改用系统识别。
+      lines = undefined;
+    }
+    if (lines) {
+      api.finish({ status: "ok", sourceId: current.id, lines, crop: useCrop ? crop : null });
+      return;
+    }
+  }
   const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, "image/png"));
   if (!blob) {
     status.textContent = "画面处理失败，再试一次。";
@@ -168,6 +190,9 @@ async function choose(source: SourceInfo) {
 }
 
 async function start() {
+  useModel = await api.localOcr().catch(() => false);
+  // 用户选窗口、框选的时候先把模型加载好。
+  if (useModel) model.warmUp();
   const sources = await api.init();
   for (const source of sources) {
     const item = document.createElement("li");

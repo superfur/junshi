@@ -1,4 +1,4 @@
-/** 调用原生辅助程序（native/junshi-native.swift）。每次调用一个短命进程，输出一行 JSON。 */
+/** 调用原生辅助程序（macOS 是 native/junshi-native.swift，Windows 是 native/junshi-native.cs）。每次调用一个短命进程，输出一行 JSON。 */
 import { spawn } from "node:child_process";
 
 export interface NativeResult {
@@ -57,7 +57,7 @@ export function runNative(helperPath: string, args: string[], input?: Uint8Array
   });
 }
 
-/** desktopCapturer 的窗口 id 形如 "window:12345:0"，中间是系统的窗口编号。 */
+/** desktopCapturer 的窗口 id 形如 "window:12345:0"，中间是系统的窗口编号（Windows 上就是窗口句柄）。 */
 export function windowIdFromSourceId(sourceId: string): number | undefined {
   const match = /^window:(\d+):/.exec(sourceId);
   if (!match) return undefined;

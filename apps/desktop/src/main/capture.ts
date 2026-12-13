@@ -1,12 +1,15 @@
 /**
- * 截取聊天窗口：检查屏幕录制权限 → 选窗口的小窗（选窗口、框选消息区域）→ 本机识别 → 整理成草稿。
+ * 截取聊天窗口：检查屏幕录制权限（只有 macOS 需要）→ 选窗口的小窗（选窗口、框选消息区域）→ 本机识别 → 整理成草稿。
+ * 识别有两条路：Windows 在小窗里跑打包的识别模型，失败时退回系统自带识别；macOS 直接用系统的 Vision。
  * 只截用户选中的那个窗口；截图只在内存里，识别完即丢，不落盘、不出本机。
  */
 import { BrowserWindow, desktopCapturer, dialog, ipcMain, session, shell, systemPreferences, type DesktopCapturerSource } from "electron";
 import { join } from "node:path";
 import type { DesktopCaptureResult } from "../../../web/src/lib/desktop.ts";
-import { layoutChat, type OcrLine } from "../ocr-layout.ts";
+import { layoutChat, parseOcrLines, type OcrLine } from "@junshi/capture";
+import { tidyOcrLines } from "../ocr-text.ts";
 import { runNative, windowIdFromSourceId } from "./native.ts";
+import { captureSupported, NO_OCR_LANGUAGE_MESSAGE } from "./platform.ts";
 import type { FillTarget } from "./fill.ts";
 
 export interface CropRect {
@@ -16,14 +19,19 @@ export interface CropRect {
   h: number;
 }
 
-/** 选窗口小窗交回来的结果。 */
+/** 选窗口小窗交回来的结果：小窗里用模型认好的文字行，或者一张待识别的 PNG。 */
 type PickerResult =
   | { status: "cancelled" }
-  | { status: "ok"; sourceId: string; name: string; png: Uint8Array; crop: CropRect | null };
+  | { status: "ok"; sourceId: string; name: string; crop: CropRect | null; lines: OcrLine[] }
+  | { status: "ok"; sourceId: string; name: string; crop: CropRect | null; png: Uint8Array };
 
 export interface CaptureEnv {
   parent: BrowserWindow;
   distDir: string;
+  /** 选窗口小窗的地址（app:// 协议，由主进程提供文件）。 */
+  pickerUrl: string;
+  /** 是否让小窗用打包的识别模型；false 时用系统识别。 */
+  localOcr: boolean;
   helperPath: string;
   /** 截取成功后记下目标窗口，供“填入”使用。 */
   setTarget(target: FillTarget): void;
@@ -83,6 +91,7 @@ function runPicker(env: CaptureEnv, sources: DesktopCapturerSource[]): Promise<P
       title: "选择聊天窗口",
       alwaysOnTop: true,
       show: false,
+      autoHideMenuBar: true,
       webPreferences: {
         preload: join(env.distDir, "picker-preload.cjs"),
         contextIsolation: true,
@@ -99,6 +108,7 @@ function runPicker(env: CaptureEnv, sources: DesktopCapturerSource[]): Promise<P
       settled = true;
       ipcMain.removeHandler("picker:init");
       ipcMain.removeHandler("picker:choose");
+      ipcMain.removeHandler("picker:local-ocr");
       ipcMain.removeAllListeners("picker:result");
       session.defaultSession.setDisplayMediaRequestHandler(null);
       if (!picker.isDestroyed()) picker.destroy();
@@ -125,24 +135,30 @@ function runPicker(env: CaptureEnv, sources: DesktopCapturerSource[]): Promise<P
       chosen = sources.find((source) => source.id === sourceId);
       return chosen !== undefined;
     });
+    ipcMain.handle("picker:local-ocr", (event) => event.sender === picker.webContents && env.localOcr);
     ipcMain.on("picker:result", (event, raw: unknown) => {
       if (event.sender !== picker.webContents) return;
-      const result = raw as { status?: string; sourceId?: string; png?: Uint8Array; crop?: CropRect | null };
+      const result = raw as { status?: string; sourceId?: string; png?: unknown; lines?: unknown; crop?: CropRect | null };
       const source = sources.find((s) => s.id === result.sourceId);
-      if (result.status === "ok" && source && result.png instanceof Uint8Array) {
-        finish({ status: "ok", sourceId: source.id, name: source.name, png: result.png, crop: result.crop ?? null });
-      } else {
+      if (result.status !== "ok" || !source) {
         finish({ status: "cancelled" });
+        return;
       }
+      const base = { status: "ok" as const, sourceId: source.id, name: source.name, crop: result.crop ?? null };
+      // 渲染进程交来的东西先校验；文字行只在让它用模型时才接受。
+      const lines = env.localOcr ? parseOcrLines(result.lines) : undefined;
+      if (lines) finish({ ...base, lines });
+      else if (result.png instanceof Uint8Array) finish({ ...base, png: result.png });
+      else finish({ status: "cancelled" });
     });
     picker.on("closed", () => finish({ status: "cancelled" }));
     picker.once("ready-to-show", () => picker.show());
-    void picker.loadFile(join(env.distDir, "picker", "picker.html"));
+    void picker.loadURL(env.pickerUrl);
   });
 }
 
 export async function captureChat(env: CaptureEnv): Promise<DesktopCaptureResult> {
-  if (process.platform !== "darwin") throw new Error("截取聊天窗口目前只支持 macOS");
+  if (!captureSupported(process.platform)) throw new Error("截取聊天窗口目前只支持 macOS 和 Windows");
   if (busy) return { status: "cancelled" };
   busy = true;
   try {
@@ -163,9 +179,21 @@ export async function captureChat(env: CaptureEnv): Promise<DesktopCaptureResult
     if (picked.status !== "ok") return { status: "cancelled" };
     if (picked.crop) lastCrops.set(picked.name, picked.crop);
 
-    const ocr = await runNative(env.helperPath, ["ocr"], picked.png);
-    if (!ocr.ok) throw new Error(ocr.message ?? "文字识别失败");
-    const lines = Array.isArray(ocr.lines) ? (ocr.lines as OcrLine[]) : [];
+    let lines: OcrLine[];
+    if ("lines" in picked) {
+      // 小窗里已经用打包的模型认好了。
+      lines = picked.lines;
+    } else {
+      const ocr = await runNative(env.helperPath, ["ocr"], picked.png);
+      if (!ocr.ok && ocr.reason === "no_language") return { status: "denied", message: NO_OCR_LANGUAGE_MESSAGE };
+      if (!ocr.ok) throw new Error(ocr.message ?? "文字识别失败");
+      const raw = Array.isArray(ocr.lines) ? (ocr.lines as OcrLine[]) : [];
+      // Windows 自带识别的结果要先去掉汉字间的空格、接上同一行的碎片；macOS 的 Vision 不需要。
+      lines =
+        process.platform === "win32" && typeof ocr.width === "number" && typeof ocr.height === "number"
+          ? tidyOcrLines(raw, { width: ocr.width, height: ocr.height })
+          : raw;
+    }
     const messages = layoutChat(lines);
     if (messages.length === 0) return { status: "empty" };
 

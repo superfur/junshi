@@ -1,5 +1,5 @@
 /**
- * 军师桌面端主进程（T11）。
+ * 军师桌面端主进程（T11，Windows 见 T16）。
  * - 用 app:// 协议加载 Web 端的构建产物（开发时可用 JUNSHI_WEB_URL 指向 Vite 开发服务器）。
  * - 给模型请求补跨域头，让不支持跨域的服务商也能直连。
  * - 提供截取聊天窗口、填入输入框、加密保存密钥三项能力。永远不替用户发送。
@@ -28,10 +28,14 @@ import { captureChat } from "./capture.ts";
 import { preflightStatusLine, requestedHeadersOf, rewriteCorsHeaders, shouldRewrite } from "./cors.ts";
 import { fillReply, type ClipboardLike, type FillTarget } from "./fill.ts";
 import { runNative } from "./native.ts";
+import { existsSync } from "node:fs";
+import { helperFileName, usesLocalOcrModel } from "./platform.ts";
 import { createSecretStore } from "./secrets.ts";
 
 const APP_SCHEME = "app";
 const APP_HOST = "junshi";
+/** 选窗口小窗单独一个来源，和主界面互不相通。 */
+const PICKER_HOST = "picker";
 const DEV_URL = process.env.JUNSHI_WEB_URL?.trim() || "";
 const APP_ORIGIN = DEV_URL ? new URL(DEV_URL).origin : `${APP_SCHEME}://${APP_HOST}`;
 const ACCESSIBILITY_SETTINGS = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
@@ -43,9 +47,8 @@ const ACCESSIBILITY_SETTINGS = "x-apple.systempreferences:com.apple.preference.s
 const appRoot = app.getAppPath();
 const distDir = join(appRoot, "dist");
 const webDist = app.isPackaged ? join(process.resourcesPath, "web") : join(appRoot, "..", "web", "dist");
-const helperPath = app.isPackaged
-  ? join(process.resourcesPath, "junshi-native")
-  : join(appRoot, "native", "build", "junshi-native");
+const helperName = helperFileName(process.platform);
+const helperPath = app.isPackaged ? join(process.resourcesPath, helperName) : join(appRoot, "native", "build", helperName);
 
 app.setName("军师");
 protocol.registerSchemesAsPrivileged([
@@ -82,17 +85,21 @@ function fromMain(event: IpcMainInvokeEvent): boolean {
   return mainWindow !== null && event.sender === mainWindow.webContents;
 }
 
-function serveWebDist() {
+/** app:// 协议：主界面（开发时改用 Vite 服务器）和选窗口小窗各占一个主机名，各自只能读自己的目录。 */
+function serveApp() {
+  const pickerDir = join(distDir, "picker");
   protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url);
-    if (url.host !== APP_HOST) return new Response("Not found", { status: 404 });
+    const base = url.host === APP_HOST && !DEV_URL ? webDist : url.host === PICKER_HOST ? pickerDir : undefined;
+    if (!base) return new Response("Not found", { status: 404 });
     const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
-    const file = normalize(join(webDist, relative));
+    const file = normalize(join(base, relative));
     // 防止 ../ 跳出构建目录。
-    if (file !== webDist && !file.startsWith(webDist + sep)) return new Response("Forbidden", { status: 403 });
+    if (file !== base && !file.startsWith(base + sep)) return new Response("Forbidden", { status: 403 });
     const response = await net.fetch(pathToFileURL(file).toString()).catch(() => undefined);
     if (response?.ok) return response;
-    // 页面用 hash 路由，其余找不到的路径一律回到首页。
+    if (base !== webDist) return new Response("Not found", { status: 404 });
+    // 主界面用 hash 路由，其余找不到的路径一律回到首页。
     return net.fetch(pathToFileURL(join(webDist, "index.html")).toString());
   });
 }
@@ -143,6 +150,8 @@ function createMainWindow() {
     title: "军师",
     show: false,
     alwaysOnTop: true,
+    // Windows 的菜单栏画在窗口里，会占掉悬浮窗顶部一行：默认收起，按 Alt 显示。macOS 上这一项不起作用。
+    autoHideMenuBar: true,
     webPreferences: {
       preload: join(distDir, "main-preload.cjs"),
       contextIsolation: true,
@@ -236,6 +245,9 @@ function registerIpc() {
     return captureChat({
       parent: mainWindow,
       distDir,
+      pickerUrl: `${APP_SCHEME}://${PICKER_HOST}/picker.html`,
+      // 模型文件没打进来（比如构建不完整）就直接用系统识别。
+      localOcr: usesLocalOcrModel(process.platform) && existsSync(join(distDir, "picker", "ocr", "det.onnx")),
       helperPath,
       setTarget: (target) => {
         fillTarget = target;
@@ -268,7 +280,8 @@ function registerIpc() {
 
 function buildMenu() {
   const template: Electron.MenuItemConstructorOptions[] = [
-    { role: "appMenu" },
+    // 应用菜单只有 macOS 有。
+    ...(process.platform === "darwin" ? [{ role: "appMenu" } as const] : []),
     { role: "editMenu" },
     {
       label: "军师",
@@ -298,7 +311,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", () => mainWindow?.show());
   void app.whenReady().then(() => {
-    if (!DEV_URL) serveWebDist();
+    serveApp();
     rewriteCors();
     lockDownPermissions();
     registerIpc();

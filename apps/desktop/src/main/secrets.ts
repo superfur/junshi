@@ -1,5 +1,5 @@
 /**
- * 密钥存储：用 Electron 的 safeStorage 加密（钥匙由系统钥匙串保管），密文存在用户数据目录的一个文件里。
+ * 密钥存储：用 Electron 的 safeStorage 加密（macOS 上钥匙由系统钥匙串保管，Windows 上用 DPAPI、绑定当前用户），密文存在用户数据目录的一个文件里。
  * 加密不可用时直接报错，不退回明文。依赖都注入进来，便于测试。
  */
 
@@ -17,7 +17,7 @@ export interface FileIo {
 
 export class SecretsUnavailableError extends Error {
   constructor() {
-    super("系统钥匙串不可用，无法安全保存密钥");
+    super("系统的加密存储不可用，无法安全保存密钥");
     this.name = "SecretsUnavailableError";
   }
 }
@@ -49,7 +49,7 @@ export function createSecretStore(cipher: Cipher, io: FileIo) {
       try {
         return cipher.decryptString(Buffer.from(stored, "base64"));
       } catch {
-        // 换了机器或钥匙串被重置，旧密文解不开：当作没有，让用户重新填。
+        // 换了机器、换了系统用户或钥匙串被重置，旧密文解不开：当作没有，让用户重新填。
         return "";
       }
     },

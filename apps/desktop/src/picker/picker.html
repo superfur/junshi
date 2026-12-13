@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self'" />
     <title>选择聊天窗口</title>
     <link rel="stylesheet" href="picker.css" />
   </head>
@@ -10,7 +10,7 @@
     <section id="step-pick">
       <header>
         <h1>选择聊天窗口</h1>
-        <p class="muted">只截你选中的这一个窗口，在本机识别文字；截图不保存、不上传。</p>
+        <p class="muted">只截你选中的这一个窗口，在本机识别文字；截图不保存、不上传。最小化的窗口不会出现在这里，先把它还原。</p>
       </header>
       <ul id="sources" class="sources" aria-label="窗口"></ul>
       <footer>
@@ -35,6 +35,6 @@
         <button id="region" type="button" class="primary" disabled>识别框住的区域</button>
       </footer>
     </section>
-    <script src="picker.js"></script>
+    <script type="module" src="picker.js"></script>
   </body>
 </html>

@@ -84,6 +84,15 @@ describe("fillReply", () => {
     expect(board.text).toBe("好呀");
   });
 
+  test("系统拒绝模拟粘贴（Windows 上目标窗口以管理员身份运行）：留在剪贴板，不恢复", async () => {
+    const { deps, timers, board } = setup({ responses: { paste: { ok: false, reason: "blocked" } } });
+    const result = await fillReply("好呀", deps);
+    expect(result.status).toBe("copied");
+    expect(result.status === "copied" && result.message).toContain("管理员");
+    expect(board.text).toBe("好呀");
+    expect(timers).toHaveLength(0);
+  });
+
   test("剪贴板有恢复不了的格式时不安排恢复", async () => {
     const { deps, timers } = setup({ canRestore: false });
     expect((await fillReply("好呀", deps)).status).toBe("filled");
