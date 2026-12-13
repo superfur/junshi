@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import type { OfflineGateway } from "./dev/offline-gateway.ts";
+import { diagnosticsEnabled, watchPageErrors } from "./lib/diagnostics.ts";
 import "./styles.css";
 
 // 开发环境专用的离线测试网关：?offline=auth|quota|network|timeout|refused|bad_output|unknown|demo。
@@ -14,6 +15,9 @@ if (import.meta.env.DEV) {
     offline = createOfflineGateway(mode);
   }
 }
+
+// 真机调试用的诊断面板（地址带 ?diag）：收集没人接住的报错。
+if (diagnosticsEnabled) watchPageErrors();
 
 // service worker 只在生产构建注册，避免开发时缓存干扰。
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

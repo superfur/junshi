@@ -1,7 +1,7 @@
 /**
  * 设置的读写。模型配置存在 "settings"；密钥单独存在 "secret:apiKey"，
  * 只在这台设备的浏览器里，不上传到任何地方（浏览器没有系统级安全存储，这是能做到的最好）。
- * 在桌面端里，密钥改由桌面端用系统钥匙串加密保存（见 ./desktop.ts），不进 localStorage。
+ * 在桌面端里，密钥改由桌面端交给系统加密保存（macOS 钥匙串 / Windows DPAPI）（见 ./desktop.ts），不进 localStorage。
  */
 import type { StyleId } from "@junshi/engine";
 import { desktop } from "./desktop.ts";

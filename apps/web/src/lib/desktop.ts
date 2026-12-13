@@ -8,7 +8,7 @@ import type { Side } from "@junshi/engine";
 export type DesktopCaptureResult =
   | { status: "ok"; messages: Array<{ side: Side | null; text: string }>; windowName: string }
   | { status: "cancelled" }
-  /** 没有屏幕录制权限；message 已说明怎么开。 */
+  /** 截取不了（macOS 没有屏幕录制权限、Windows 没装中文识别语言包等）；message 已说明怎么办。 */
   | { status: "denied"; message: string }
   | { status: "empty" };
 
@@ -22,9 +22,9 @@ export interface DesktopBridge {
   version: 1;
   /** 让用户选聊天窗口、框选消息区域，在本机识别。 */
   captureChat(): Promise<DesktopCaptureResult>;
-  /** 把文字填进最近一次截取的聊天窗口的输入框（模拟一次 ⌘V），不发送。 */
+  /** 把文字填进最近一次截取的聊天窗口的输入框（模拟一次粘贴：macOS 是 ⌘V，Windows 是 Ctrl+V），不发送。 */
   fillReply(text: string): Promise<DesktopFillResult>;
-  /** 用系统钥匙串加密保存的密钥。 */
+  /** 由系统加密保存的密钥（macOS 用钥匙串，Windows 用 DPAPI）。 */
   secrets: {
     get(name: string): Promise<string>;
     /** 传空字符串表示删除。 */
@@ -42,3 +42,7 @@ declare global {
 
 export const desktop: DesktopBridge | undefined =
   globalThis.junshiDesktop?.version === 1 ? globalThis.junshiDesktop : undefined;
+
+/** 桌面端“截取聊天窗口”全局快捷键的写法，按系统区分，只用于界面提示。 */
+export const captureShortcutLabel: string =
+  typeof navigator !== "undefined" && /Mac/i.test(navigator.platform || navigator.userAgent) ? "⌘⇧K" : "Ctrl+Shift+K";

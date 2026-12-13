@@ -1,3 +1,5 @@
+import { DiagPanel } from "./DiagPanel.tsx";
+import { diagnosticsEnabled } from "./lib/diagnostics.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { runFastPath, type Candidate, type ContactProfile, type Judgement, type PartialCandidate, type PartialJudgement, type FastPathProgress, type FastPathResult, type GoalId, type ModelGateway, type StyleId, type Transcript } from "@junshi/engine";
 import type { OfflineGateway } from "./dev/offline-gateway.ts";
@@ -183,7 +185,7 @@ export function App({ offline }: { offline: OfflineGateway | undefined }) {
     }
   }, [go]);
 
-  // 全局快捷键（⌘⇧K）触发的截取。
+  // 全局快捷键（macOS ⌘⇧K，Windows Ctrl+Shift+K）触发的截取。
   useEffect(() => desktop?.onCaptureRequest(() => void captureWindow()), [captureWindow]);
 
   const ctx: AppCtx = {
@@ -290,6 +292,7 @@ export function App({ offline }: { offline: OfflineGateway | undefined }) {
         {page === "contacts" && <ContactsPage ctx={ctx} />}
         {page === "settings" && <SettingsPage ctx={ctx} />}
       </main>
+      {diagnosticsEnabled && <DiagPanel />}
     </div>
   );
 }
