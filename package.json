@@ -14,7 +14,8 @@
     "dev": "bun run --cwd apps/web dev",
     "build:web": "bun run --cwd apps/web build",
     "desktop": "bun run --cwd apps/desktop start",
-    "dev:desktop": "bun run --cwd apps/desktop dev"
+    "dev:desktop": "bun run --cwd apps/desktop dev",
+    "phone": "bun run build:web && bun run --cwd apps/web phone"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

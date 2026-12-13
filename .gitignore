@@ -11,3 +11,6 @@ __pycache__/
 
 # 构建产物：由 bun run build:skill 生成
 skill.bundle.json
+
+# 本机识别模型：由 packages/capture/scripts/assets.ts 在构建前拷入
+apps/web/public/ocr/

@@ -1,0 +1,24 @@
+{
+  "name": "@junshi/capture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "各端共用的截图采集：本机文字识别（PP-OCR）和把识别结果整理成聊天消息草稿。截图不出本机。",
+  "exports": {
+    ".": "./src/index.ts",
+    "./local-ocr": "./src/local-ocr.ts",
+    "./assets": "./scripts/assets.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "esearch-ocr": "^8.5.2",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "@gutenye/ocr-models": "^1.4.2"
+  },
+  "license": "MIT"
+}
