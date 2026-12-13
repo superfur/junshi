@@ -17,6 +17,7 @@ bun test             # 运行全部测试
 bun run typecheck    # 类型检查
 bun run build:skill  # 把 skill/ 打包成 packages/engine/skill.bundle.json（不入库）
 bun run check:skill  # 只校验 skill 目录，不写文件
+bun run phone        # 构建 Web 端并在局域网用 HTTPS 预览，给手机实测用
 ```
 
 新增、删除或改名 `skill/references` 下的资料时，必须同步改 `skill/references/catalog.json`，否则构建和测试都会失败。
@@ -27,10 +28,11 @@ bun run check:skill  # 只校验 skill 目录，不写文件
 - `packages/engine/src/pipeline/`　快路、慢路的编排
 - `packages/engine/src/modules/`　各模块实现，一个文件对应一张任务卡
 - `packages/engine/src/testing/`　测试替身
+- `packages/capture/`　各端共用的截图采集：本机文字识别模型、把识别结果整理成消息草稿
 - `skill/`　军师的行为指令与知识库（开源 skill 的分支，见 `skill/UPSTREAM.md`）
 - `docs/`　架构与任务卡
 - `apps/web/`　Web / PWA 端
-- `apps/desktop/`　macOS 桌面端（Electron + Swift 辅助程序）
+- `apps/desktop/`　macOS / Windows 桌面端（Electron + 原生辅助程序：macOS 用 Swift，Windows 用 C#）
 - `evals/`　评测集与评测脚本
 
 ## 约定
